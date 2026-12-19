@@ -42,10 +42,6 @@ jobs:
           setup-rust-cache: 'false'
           setup-scarb: 'true'
           setup-usc: 'true'
-      - name: Pin the native Rust compiler
-        run: |
-          rustup toolchain install 1.97.1 --profile minimal --component rustfmt --component clippy
-          printf 'RUSTUP_TOOLCHAIN=1.97.1\n' >> "$GITHUB_ENV"
       - name: Toolchain report
         run: |
           rustc --version
