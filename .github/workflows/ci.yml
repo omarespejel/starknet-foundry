@@ -19,9 +19,11 @@ jobs:
     env:
       CARGO_BUILD_JOBS: '2'
       CARGO_INCREMENTAL: '0'
-      CARGO_TARGET_DIR: ${{ runner.temp }}/sncast-target
-      STARKSCAN_CLI_CACHE_DIR: ${{ runner.temp }}/starkscan-cli-cache
     steps:
+      - name: Set task-owned output paths
+        run: |
+          printf 'CARGO_TARGET_DIR=%s/sncast-target\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
+          printf 'STARKSCAN_CLI_CACHE_DIR=%s/starkscan-cli-cache\n' "$RUNNER_TEMP" >> "$GITHUB_ENV"
       - uses: actions/checkout@v7.0.1
         with:
           ref: ${{ inputs.subject_sha }}
@@ -34,12 +36,16 @@ jobs:
           [[ "$SUBJECT" =~ ^[0-9a-f]{40}$ ]]
           test "$(git rev-parse HEAD)" = "$SUBJECT"
           git diff --exit-code
-          git rev-parse HEAD HEAD^{tree}
+          git rev-parse HEAD 'HEAD^{tree}'
       - uses: ./.github/actions/setup-tools
         with:
           setup-rust-cache: 'false'
           setup-scarb: 'true'
           setup-usc: 'true'
+      - name: Pin the native Rust compiler
+        run: |
+          rustup toolchain install 1.97.1 --profile minimal --component rustfmt --component clippy
+          printf 'RUSTUP_TOOLCHAIN=1.97.1\n' >> "$GITHUB_ENV"
       - name: Toolchain report
         run: |
           rustc --version
@@ -48,7 +54,8 @@ jobs:
       - name: Formatting
         run: cargo fmt --all -- --check
       - name: Native verifier unit tests and full sncast binary compilation
-        run: cargo test --profile ci --locked -p sncast --bin sncast starknet_commands::verify::
+        run: |
+          cargo test --profile ci --locked -p sncast --bin sncast starknet_commands::verify::
       - name: Isolated command tests with loopback RPC and fake client
         run: cargo test --profile ci --locked -p sncast --test starkscan_verifier
       - name: Released CLI source preparation without a hosted job
