@@ -52,6 +52,12 @@ jobs:
       - name: Native verifier unit tests and full sncast binary compilation
         run: |
           cargo test --profile ci --locked -p sncast --bin sncast starknet_commands::verify::
+      - name: Account identifier parser regression
+        run: |
+          set -euo pipefail
+          account_test_selector=accounts::model::tests::account_names_parse_consistently_with_existing_conversions
+          cargo test --profile ci --locked -p sncast --lib "$account_test_selector" -- --exact --list | grep -Fx "$account_test_selector: test"
+          cargo test --profile ci --locked -p sncast --lib "$account_test_selector" -- --exact
       - name: Isolated command tests with loopback RPC and fake client
         run: cargo test --profile ci --locked -p sncast --test starkscan_verifier
       - name: Released CLI source preparation without a hosted job
